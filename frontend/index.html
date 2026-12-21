@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f1b3d">
+<title>Student Insight Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<!-- Login screen (shown when signed out) -->
+<div id="login-root" class="hidden"></div>
+
+<!-- App shell (shown when signed in) -->
+<div class="app hidden" id="app">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+    <main class="content" id="content"></main>
+  </div>
+</div>
+<div class="backdrop" id="backdrop"></div>
+<div class="toasts" id="toasts"></div>
+
+<!-- Views: each one is inserted into #content by the router -->
+<template id="tpl-login"><div class="login">
+  <section class="login-art">
+    <div class="brand" style="border:0;padding:0"><div class="logo">TEC</div><div><b>Student Insight</b><span style="color:#b9c6ee">Tirumala Engineering College</span></div></div>
+    <div>
+      <h1>Spot struggling students early. Guide every student forward.</h1>
+      <p>An AI-powered portal for faculty, HODs and counsellors to predict academic performance, detect risk, and offer personalized learning and career guidance.</p>
+      <div class="feat">
+        <div>📊 Performance prediction — Poor · Average · Good · Excellent</div>
+        <div>🚨 Early risk alerts for timely teacher support</div>
+        <div>🎯 Adaptive learning materials &amp; career guidance</div>
+      </div>
+    </div>
+    <small style="color:#9fb0e0">Department of ECE · Final Year Project</small>
+  </section>
+  <section class="login-form">
+    <form class="login-box" id="form" autocomplete="on">
+      <div class="brand m-brand"><div class="logo">TEC</div><div><b>Student Insight</b><span>Tirumala Engineering College</span></div></div>
+      <h2>Welcome back</h2>
+      <p class="muted" style="margin-bottom:24px">Sign in with your college staff account.</p>
+      <div class="field"><label class="f" for="role">Role</label>
+        <select class="input" id="role"><option>Faculty</option><option>Head of Department</option><option>Class Counsellor</option><option>Administrator</option></select></div>
+      <div class="field"><label class="f" for="email">Staff email</label><input class="input" id="email" type="email" placeholder="name@tecnrt.org" required></div>
+      <div class="field"><label class="f" for="pw">Password</label><input class="input" id="pw" type="password" placeholder="••••••••" required></div>
+      <div class="err" id="err" role="alert"></div>
+      <button class="btn primary" style="width:100%;justify-content:center;padding:12px" id="go">Sign in</button>
+      <p class="hint" id="demohint" style="margin-top:16px"></p>
+    </form>
+  </section>
+</div></template>
+<template id="tpl-dashboard">
+      <div class="page-head">
+        <div><h2>Academic overview</h2><p>Class-wide performance, risk and subject strength at a glance.</p></div>
+        <div class="toolbar" style="margin:0"><select class="input" id="sec" style="width:auto"><option value="">All sections</option></select>
+          <a class="btn primary" href="#predict">Predict a student</a></div>
+      </div>
+      <div class="grid g-4" id="stats"></div>
+      <div class="grid g-21" style="margin-top:18px">
+        <div class="card"><h3>Average marks by subject</h3><div class="sub">Identify subjects where the class needs extra support</div><div class="chart-box"><canvas id="cSub"></canvas></div></div>
+        <div class="card"><h3>Performance categories</h3><div class="sub">Predicted distribution</div><div class="chart-box"><canvas id="cCat"></canvas></div></div>
+      </div>
+      <div class="card" style="margin-top:18px">
+        <div class="toolbar" style="margin-bottom:6px"><div><h3>Students needing attention</h3><div class="sub" style="margin:0">Highest-risk students first</div></div><div class="grow"></div><a class="btn sm" href="#risk">View all</a></div>
+        <div class="table-wrap"><table><thead><tr><th>Student</th><th>Section</th><th>Attendance</th><th>Predicted</th><th>Risk</th><th>Main reason</th></tr></thead><tbody id="riskBody"></tbody></table></div>
+      </div>
+    </template>
+<template id="tpl-students">
+      <div class="page-head">
+        <div><h2>Student records</h2><p>Search, filter, add or bulk-import students. Click a row for the full profile.</p></div>
+        <div class="toolbar" style="margin:0">
+          <button class="btn" id="btnImport">Import CSV</button>
+          <button class="btn" id="btnExport">Export</button>
+          <button class="btn primary" id="btnAdd">Add student</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="toolbar">
+          <div class="search"><input class="input" id="q" placeholder="Search name or reg. no…"></div>
+          <select class="input" id="fSec" style="width:auto"><option value="">All sections</option></select>
+          <select class="input" id="fCat" style="width:auto"><option value="">All categories</option><option>Poor</option><option>Average</option><option>Good</option><option>Excellent</option></select>
+          <label class="small muted" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="fRisk"> At-risk only</label>
+          <div class="grow"></div><span class="muted small" id="count"></span>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr>
+            <th class="sortable" data-k="name">Student</th><th class="sortable" data-k="section">Sec</th>
+            <th class="sortable" data-k="attendance">Attendance</th><th class="sortable" data-k="prev">Prev. marks</th>
+            <th class="sortable" data-k="assignment">Assignments</th><th class="sortable" data-k="score">Predicted</th><th>Status</th>
+          </tr></thead><tbody id="body"></tbody></table></div>
+      </div>
+    </template>
+<template id="tpl-predict">
+      <div class="page-head"><div><h2>Predict student performance</h2><p>Enter attendance, previous marks and assignment scores to classify the student.</p></div></div>
+      <div class="grid g-pred">
+        <form class="card" id="form">
+          <h3>Student details</h3><div class="sub">Load an existing student or type values manually</div>
+          <div class="field"><label class="f">Load existing student</label><select class="input" id="pick"><option value="">— Manual entry —</option></select></div>
+          <div class="row"><div class="field"><label class="f">Name</label><input class="input" id="name" placeholder="Optional"></div><div class="field"><label class="f">Reg. number</label><input class="input" id="regd" placeholder="Optional"></div></div>
+          <div class="field"><label class="f">Attendance (%) <b id="vA" class="muted">75</b></label><input type="range" id="attendance" min="0" max="100" value="75" style="width:100%"></div>
+          <div class="field"><label class="f">Previous marks (%) <b id="vP" class="muted">60</b></label><input type="range" id="prev" min="0" max="100" value="60" style="width:100%"></div>
+          <div class="field"><label class="f">Assignment score (%) <b id="vS" class="muted">65</b></label><input type="range" id="assignment" min="0" max="100" value="65" style="width:100%"></div>
+          <details style="margin-bottom:14px"><summary class="small muted" style="cursor:pointer;font-weight:600">Subject marks (optional, for weak-subject detection)</summary><div class="row" style="margin-top:10px" id="subs"></div></details>
+          <button class="btn primary" id="go" style="width:100%;justify-content:center;padding:12px">Predict performance</button>
+        </form>
+        <div id="out"><div class="card empty"><div style="font-size:42px">📈</div><p style="margin-top:6px">Fill in the details and click <b>Predict performance</b> to see the category, risk status and recommendations.</p></div></div>
+      </div>
+    </template>
+<template id="tpl-risk">
+      <div class="page-head"><div><h2>Early risk detection</h2><p>Students who need timely teacher support, with the reasons they were flagged.</p></div>
+        <div class="toolbar" style="margin:0"><select class="input" id="sec" style="width:auto"><option value="">All sections</option></select>
+          <div class="tabs" id="lvl"><button class="on" data-v="">All</button><button data-v="High">High</button><button data-v="Medium">Medium</button></div>
+          <button class="btn" id="print">Print list</button></div></div>
+      <div class="grid g-3" id="sum" style="margin-bottom:18px"></div>
+      <div class="card"><div class="table-wrap"><table>
+        <thead><tr><th>Student</th><th>Sec</th><th>Attendance</th><th>Predicted</th><th>Risk</th><th>Reasons</th><th>Counselling</th></tr></thead>
+        <tbody id="body"></tbody></table></div></div>
+    </template>
+<template id="tpl-learning">
+      <div class="page-head"><div><h2>Personalized adaptive learning</h2><p>Study plan built from each student's weak subjects.</p></div>
+        <div class="toolbar" style="margin:0"><select class="input pick" id="pick"></select><button class="btn" id="print">Print plan</button></div></div>
+      <div id="out"></div>
+    </template>
+<template id="tpl-career">
+      <div class="page-head"><div><h2>Career guidance &amp; skill gaps</h2><p>Career paths matched to each student's subject strengths, with the skills still to build.</p></div>
+        <div class="toolbar" style="margin:0"><select class="input pick" id="pick"></select><button class="btn" id="print">Print</button></div></div>
+      <div id="out"></div>
+    </template>
+
+<script src="../js/vendor/chart.umd.js"></script>
+<script src="../js/config.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/login.js"></script>
+<script src="../js/dashboard.js"></script>
+<script src="../js/students.js"></script>
+<script src="../js/predict.js"></script>
+<script src="../js/risk.js"></script>
+<script src="../js/learning.js"></script>
+<script src="../js/career.js"></script>
+<script src="../js/layout.js"></script>
+</body>
+</html>
